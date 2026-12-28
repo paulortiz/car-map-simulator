@@ -51,7 +51,12 @@ const actions = (app) => {
     },
     set: (d) => {
       store.set({ [d.key]: JSON.parse(d.v) });
-      if (d.key === 'units') drive.setDriver(drive.driver);
+      if (d.key === 'units') {
+        drive.setDriver(drive.driver);
+        const route = drive.route ?? trip.chosen;
+        if (route) app.showLimits(route);
+      }
+      if (d.key === 'units' || d.key === 'streetLimits') app.applyStreetLimits();
       if (d.key === 'volume') { if (settings.volume) speak('Voice guidance is on', settings.volume); else hush(); }
       pages.open('settings');
       app.applyTheme();
@@ -88,7 +93,7 @@ const actions = (app) => {
     },
     up: (d) => trip.plan(move(trip.stops, +d.i)),
     remove: (d) => trip.plan(trip.stops.filter((_, i) => i !== +d.i)),
-    pick: (d) => { trip.choice = +d.i; map.showRoutes(trip.options, trip.chosen); app.hud.render(); },
+    pick: (d) => { trip.choice = +d.i; app.hud.render(); trip.showChosen(); },
     start: () => app.startDrive(),
     cancel: () => app.endDrive(),
 

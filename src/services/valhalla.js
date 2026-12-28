@@ -2,7 +2,7 @@
 import { encodePolyline, sectionEnd } from '../core/geo.js';
 import { HttpError, NoRoad, getJSON } from './http.js';
 
-const SERVER = 'https://valhalla1.openstreetmap.de';
+export const SERVER = 'https://valhalla1.openstreetmap.de';
 const SPACING = 1100; // the server allows about one request a second
 const COSTING = {
   main: { maneuver_penalty: 45, use_living_streets: 0, service_penalty: 120 },
@@ -10,7 +10,10 @@ const COSTING = {
 };
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-let nextSlot = 0;
+let nextSlot = 0, pending = 0;
+
+/** True while a route or its limits are being fetched. */
+export const routingBusy = () => pending > 0;
 
 async function send(path, body) {
   const at = Math.max(Date.now(), nextSlot);
@@ -22,6 +25,7 @@ async function send(path, body) {
 }
 
 async function post(path, body) {
+  pending++;
   try {
     return await send(path, body);
   } catch (e) {
@@ -30,7 +34,9 @@ async function post(path, body) {
     const refused = e instanceof TypeError || (e instanceof HttpError && e.status === 429);
     if (!refused) throw e;
     await wait(2000);
-    return send(path, body);
+    return await send(path, body);
+  } finally {
+    pending--;
   }
 }
 

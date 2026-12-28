@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { LimitLoader } from '../src/app/limits.js';
 import { destination } from '../src/core/geo.js';
 import { buildRoute } from '../src/core/route.js';
 import { Drive } from '../src/app/drive.js';
@@ -12,7 +13,7 @@ const place = (name, route) => ({ name, lngLat: route.coords.at(-1) });
 
 function setup(route, getRoutes = async () => { throw new Error('offline'); }) {
   const log = [];
-  const hooks = Object.fromEntries(['say', 'notice', 'routeChanged', 'turnChanged', 'stopsChanged', 'speeding', 'arrived']
+  const hooks = Object.fromEntries(['say', 'notice', 'routeChanged', 'turnChanged', 'stopsChanged', 'limitsLoaded', 'speeding', 'arrived']
     .map((name) => [name, (value) => log.push([name, value])]));
   const settings = { units: 'miles', start: { lngLat: route.coords[0], heading: 0 } };
   const loadLimits = async (r) => { r.limits.fill(11); return r.coords.length - 1; };
@@ -98,4 +99,24 @@ test('settings survive a reload, and broken storage falls back to defaults', () 
   assert.equal(b.isSaved(place1), false);
   store.set('gps', '{oops');
   assert.equal(new Settings(storage).values.theme, 'auto');
+});
+
+test('a failed speed limit request is tried again instead of skipping the road', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1e6 });
+  const route = buildRoute(trip);
+  let calls = 0, loaded = 0;
+  const loader = new LimitLoader(route, async (r) => {
+    if (++calls === 1) throw new Error('busy');
+    r.limits.fill(14);
+    return r.coords.length - 1;
+  }, () => { loaded++; });
+  await loader.keepAhead(0);
+  assert.equal(route.limitsTo, 0);
+  await loader.keepAhead(0);
+  assert.equal(calls, 1, 'waits before asking again');
+  t.mock.timers.tick(5001);
+  await loader.keepAhead(0);
+  assert.equal(loaded, 1);
+  assert.equal(loader.done, true);
+  assert.equal(route.limitChanges.length, 1);
 });

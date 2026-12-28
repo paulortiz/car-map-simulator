@@ -28,6 +28,8 @@
 .us small { display: block; font-size: 9px; line-height: 1; font-weight: 700; }
 .us b { font-size: 25px; line-height: 1; }
 .eu { width: 54px; height: 54px; border-radius: 50%; border: 6px solid #c8161d; background: #fff; color: #000; display: grid; place-items: center; font-size: 20px; }
+#next-limit { left: 12px; bottom: 152px; display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 10px; padding: 8px 14px 8px 8px; font-size: 18px; font-weight: 700; box-shadow: 0 2px 6px #0005; }
+#next-limit:empty { display: none; }
 #street { flex: 1; min-width: 0; text-align: center; font-size: 21px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eta { text-align: right; white-space: nowrap; line-height: 1.15; }
 .eta small { font-size: 14px; color: var(--soft); margin-right: 6px; }

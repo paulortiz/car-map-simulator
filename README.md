@@ -32,6 +32,15 @@ follows the path in the file and lists its own routes beside it. Files that hold
 - The car has its own path, separate from the route being guided. That is how it can miss a turn.
 - To add a button, give it `data-act="name"` and add `name` to `actions.js`.
 
+## Speed limits
+
+Posted limits come from OpenStreetMap through Valhalla. `app/limits.js` loads them ahead of the car,
+`core/limits.js` finds where they change, and `map/signs.js` draws the signs. They cover most main
+roads but not temporary, variable or school-zone limits.
+
+`map/street-limits.js` shows them on every street once zoomed in, using tiles from
+`services/limit-tiles.js`, which spaces out its requests and gives way to route planning.
+
 ## Checks
 
     npm run lint

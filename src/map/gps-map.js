@@ -2,7 +2,9 @@ import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { angleDiff } from '../core/geo.js';
-import { LAYERS, SOURCES, routeData, turnData } from './route-layers.js';
+import { LAYERS, SIGN_LAYER, SOURCES, limitData, routeData, turnData } from './route-layers.js';
+import { drawSign, signName } from './signs.js';
+import { addStreetLimits, focusStreetLimits, updateStreetLimits } from './street-limits.js';
 import { recolor } from './theme.js';
 
 // Bundled builds cannot find the worker on their own.
@@ -18,6 +20,7 @@ export class GpsMap {
   constructor(container, center, events) {
     this.events = events;
     this.sources = { ...SOURCES };
+    this.streetLimits = { on: false, units: 'kilometers' };
     this.follow = true;
     this.zoomBias = 0;
     this.pins = [];
@@ -27,8 +30,14 @@ export class GpsMap {
     });
     this.map.on('dragstart', () => this.setFollow(false));
     this.map.on('click', (e) => events.tap(e.lngLat.toArray()));
-    // The base style names icons its own image set lacks. Leave those blank instead of warning about each.
-    this.map.setMissingStyleImageResolver((id) => { this.map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) }); });
+    focusStreetLimits(this.map, () => (this.follow ? this.car.getLngLat() : this.map.getCenter()).toArray());
+    // Speed signs are drawn when first needed. The base style also names icons its own image set
+    // lacks; leave those blank instead of warning about each.
+    this.map.setMissingStyleImageResolver((id) => {
+      const sign = drawSign(id);
+      if (sign) this.map.addImage(id, sign, { pixelRatio: 2 });
+      else this.map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
+    });
 
     const element = document.createElement('div');
     element.className = 'car';
@@ -61,6 +70,8 @@ export class GpsMap {
     for (const [id, data] of Object.entries(this.sources)) style.sources[id] = { type: 'geojson', data, tolerance: 0.2 };
     const firstLabel = style.layers.findIndex((l) => l.type === 'symbol' && !l.id.startsWith('road_one_way_arrow'));
     style.layers.splice(firstLabel, 0, ...LAYERS);
+    addStreetLimits(style, firstLabel + LAYERS.length, this.streetLimits);
+    style.layers.push(SIGN_LAYER);
     this.map.setStyle(style, { diff: false });
   }
 
@@ -72,6 +83,14 @@ export class GpsMap {
 
   showRoutes(routes, chosen) { this.setSources(routeData(routes, chosen)); }
   showTurn(route, maneuver) { this.setSources(turnData(route, maneuver)); }
+
+  /** Signs on every street in view, or not. */
+  setStreetLimits(on, units) {
+    this.streetLimits = { on, units };
+    updateStreetLimits(this.map, this.streetLimits);
+  }
+
+  showLimits(route, units) { this.setSources(limitData(route, (limit) => signName(limit, units))); }
 
   setPins(places) {
     this.pins.forEach((pin) => pin.remove());

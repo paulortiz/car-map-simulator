@@ -6,7 +6,7 @@ import { roundButton } from './components.js';
 import { $, esc, swap } from './dom.js';
 import { icon, laneIcon, turnIcon } from './icons.js';
 
-const LIVE = ['b-icon', 'b-dist', 'b-text', 'b-then', 'lanes', 'sign', 'speed', 'limit', 'street', 'eta', 'left'];
+const LIVE = ['b-icon', 'b-dist', 'b-text', 'b-then', 'lanes', 'sign', 'speed', 'limit', 'next-limit', 'street', 'eta', 'left'];
 const SHOW_LANES = 900; // metres before a turn
 
 export class Hud {
@@ -35,7 +35,7 @@ export class Hud {
 
   renderDriving(extras) {
     swap(this.el, `<button class="banner" data-act="turns" aria-label="Show turn list"><span id="b-icon"></span><span id="b-dist"></span><span id="b-text"></span><span id="b-then"></span></button>
-      <div id="lanes"></div><div id="sign"></div>${extras}
+      <div id="lanes"></div><div id="sign"></div><div id="next-limit"></div>${extras}
       ${roundButton('stopnav', 'close', 'Stop navigation', 'stop')}
       <div class="bottom"><button class="speed" data-act="tripinfo" aria-label="Trip computer"><b id="speed"></b><small>${this.app.format.unit}</small></button>
         <div id="limit"></div><div id="street"></div>
@@ -67,6 +67,8 @@ export class Hud {
     this.put('sign', close ? signHtml(next.sign) : '');
     this.put('speed', String(format.speedNumber(drive.car.v)));
     this.put('limit', this.limitHtml(drive.car.limit));
+    const change = drive.nextLimit;
+    this.put('next-limit', change ? `${this.limitHtml(change.limit)}<span>in ${format.distance(change.distance)}</span>` : '');
     this.put('street', esc(street));
     this.put('eta', formatClock(drive.arrival));
     this.put('left', `${formatDuration(time)} · ${format.distance(remaining)}`);
@@ -74,8 +76,7 @@ export class Hud {
   }
 
   limitHtml(limit) {
-    if (!limit) return '';
-    const number = this.app.format.speedNumber(limit);
+    const number = limit ? this.app.format.speedNumber(limit) : '–';
     return this.app.settings.units === 'miles'
       ? `<div class="us"><small>SPEED LIMIT</small><b>${number}</b></div>`
       : `<div class="eu"><b>${number}</b></div>`;

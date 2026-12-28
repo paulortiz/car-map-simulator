@@ -150,6 +150,45 @@ export const checks = {
     return app;
   },
 
+  async speedLimits({ shot }) {
+    const app = await open({ ...SYDNEY, home: SYDNEY.saved[2] });
+    const { page, act, text } = app;
+    await goHome(app);
+    await page.waitForTimeout(4000);
+    await shot(app, 'preview');
+    await act('start');
+    assert.ok(await until(async () => /^\d+$/.test(await text('#limit')), 10), 'sign beside the speed');
+    await act('pace', '[data-v="5"]');
+    assert.ok(await until(async () => /^\d+ in \d+ m$/.test(await text('#next-limit')), 40), 'next limit announced');
+    await shot(app, 'next');
+    return app;
+  },
+
+  async streetLimits({ shot }) {
+    const app = await open({ ...SYDNEY, streetLimits: false });
+    const { page, act } = app;
+    const tiles = [];
+    page.on('response', async (r) => { if (r.url().includes('/tile?json')) tiles.push([r.status(), (await r.body().catch(() => '')).length]); });
+    await act('viewmap');
+    await page.waitForTimeout(4000);
+    assert.equal(tiles.length, 0, 'nothing fetched while hidden');
+    await act('menu');
+    await act('settings');
+    await act('set', '[data-key="streetLimits"][data-v="true"]');
+    await act('back');
+    await act('viewmap');
+    assert.ok(await until(() => tiles.some(([status, size]) => status === 200 && size > 5000), 15), 'street tiles arrive');
+    await page.waitForTimeout(5000);
+    await shot(app, 'parked');
+    await act('zoomout');
+    await act('zoomout');
+    await page.waitForTimeout(7000);
+    await shot(app, 'wide');
+    assert.ok(tiles.length < 30, `${tiles.length} tiles for one place`);
+    assert.ok(tiles.every(([status]) => status === 200), 'none refused');
+    return app;
+  },
+
   async longTrip() {
     const app = await open({ home: place('Los Angeles', -118.2437, 34.0522) });
     const { page, act } = app;
@@ -194,8 +233,10 @@ export const checks = {
   async parkedCarIsIdle() {
     const app = await open();
     const { page, act } = app;
+    let lastReply = Date.now();
+    page.on('response', () => { lastReply = Date.now(); });
     await act('viewmap');
-    await page.waitForTimeout(5000);
+    assert.ok(await until(() => Date.now() - lastReply > 3000, 40), 'map finishes loading');
     // Animation frames requested by the page over two seconds, with nothing moving.
     const frames = await page.evaluate(() => new Promise((done) => {
       const real = window.requestAnimationFrame;

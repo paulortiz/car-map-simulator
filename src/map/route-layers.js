@@ -1,12 +1,22 @@
 // Map layers for the route, its alternatives and the arrow at the next turn.
-import { bearing, destination, slice } from '../core/geo.js';
+import { bearing, destination, pointAt, slice } from '../core/geo.js';
+import { signPoints } from '../core/limits.js';
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
-export const SOURCES = { alts: EMPTY, route: EMPTY, arrow: EMPTY, head: EMPTY };
+export const SOURCES = { alts: EMPTY, route: EMPTY, arrow: EMPTY, head: EMPTY, limits: EMPTY };
 
 const line = (coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } });
 const width = (k) => ['interpolate', ['exponential', 1.5], ['zoom'], 5, 3 * k, 12, 6 * k, 16, 14 * k, 19, 40 * k];
 const round = { 'line-cap': 'round', 'line-join': 'round' };
+
+/** Drawn above the road labels. The images come from signs.js. */
+export const SIGN_LAYER = {
+  id: 'limits', type: 'symbol', source: 'limits',
+  layout: { 'icon-image': ['get', 'icon'], 'icon-anchor': 'left',
+    'symbol-sort-key': ['get', 'order'], // where signs would overlap, changes win over repeats
+    'icon-offset': [16, 0], 'icon-padding': 6,
+    'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.7, 15, 1] },
+};
 
 export const LAYERS = [
   { id: 'alts', type: 'line', source: 'alts', layout: round, paint: { 'line-color': '#8d8896', 'line-width': width(0.9) } },
@@ -23,6 +33,13 @@ export const routeData = (routes, chosen) => ({
   route: chosen ? line(chosen.coords) : EMPTY,
   arrow: EMPTY,
   head: EMPTY,
+  limits: EMPTY,
+});
+
+/** Speed limit signs along the route. `iconFor` names the image for a limit. */
+export const limitData = (route, iconFor) => ({
+  limits: { type: 'FeatureCollection', features: signPoints(route).map(({ s, limit, repeat }) => (
+    { type: 'Feature', properties: { icon: iconFor(limit), order: repeat ? 1 : 0 }, geometry: { type: 'Point', coordinates: pointAt(route, s) } })) },
 });
 
 /** White arrow through the turn, drawn on top of the route. */

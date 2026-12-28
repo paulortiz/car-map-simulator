@@ -20,6 +20,7 @@ const SETTINGS = [
   ['Map view', 'view', [['3d', '3-D'], ['2d', 'Track up'], ['north', 'North up']]],
   ['Colors', 'theme', [['auto', 'Auto'], ['day', 'Day'], ['night', 'Night']]],
   ['Voice', 'volume', [[0, 'Off'], [0.4, 'Quiet'], [0.8, 'Normal'], [1, 'Loud']]],
+  ['Speed limits on streets', 'streetLimits', [[true, 'Show'], [false, 'Hide']]],
   ['Speeding chime', 'alertSpeed', [[true, 'On'], [false, 'Off']]],
   ['Toll roads', 'avoidTolls', [[false, 'Allow'], [true, 'Avoid']]],
   ['Highways', 'avoidHighways', [[false, 'Allow'], [true, 'Avoid']]],

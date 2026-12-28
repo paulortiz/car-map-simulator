@@ -66,6 +66,8 @@ export function buildRoute(trip) {
     coords, cum, maneuvers, cruise, cues, timeFrom,
     arrivals: maneuvers.filter(isArrival).map((m) => m.s),
     limits: new Float32Array(coords.length), // posted limit in m/s per segment; 0 = unknown
+    limitsTo: 0,       // limits are loaded up to this point
+    limitChanges: [],  // see core/limits.js
     length: cum[cum.length - 1],
     time: trip.summary.time,
     toll: !!trip.summary.has_toll,

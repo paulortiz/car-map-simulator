@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Announcer } from '../src/core/announcer.js';
 import { angleDiff, decodePolyline, encodePolyline, pointAt, project, sectionEnd } from '../src/core/geo.js';
 import { parseGpx } from '../src/core/gpx.js';
+import { limitChanges, nextChange, signPoints } from '../src/core/limits.js';
 import { buildRoute, guidance, stopsAhead } from '../src/core/route.js';
 import { isNight } from '../src/core/sun.js';
 import { Vehicle } from '../src/core/vehicle.js';
@@ -100,4 +101,21 @@ test('sections always advance and respect both limits', () => {
   assert.equal(sectionEnd(cum, 0, 1, 100), 1);
   assert.equal(sectionEnd(cum, 2, 10, 100), 3);
   assert.equal(sectionEnd(cum, 3, 10, 100), 4);
+});
+
+test('speed limit changes skip unknown stretches, repeats and blips', () => {
+  const cum = [0, 100, 200, 300, 320, 500, 700];
+  const changes = limitChanges({ cum, limits: [10, 10, 0, 25, 10, 20, 0] });
+  assert.deepEqual(changes, [{ s: 0, limit: 10 }, { s: 500, limit: 20 }]);
+  assert.deepEqual(nextChange(changes, 300, 10, 250), { limit: 20, distance: 200 });
+  assert.equal(nextChange(changes, 300, 10, 100), null, 'too far');
+  assert.equal(nextChange(changes, 300, 20, 250), null, 'already that limit');
+  assert.equal(nextChange(changes, 600, 20, 250), null, 'none left');
+});
+
+test('signs repeat along a long stretch, but not where the limit is unknown', () => {
+  const cum = [0, 5000, 7000, 12000];
+  const route = { cum, limits: [30, 0, 30, 0], limitChanges: [{ s: 0, limit: 30 }], limitsTo: 3 };
+  assert.deepEqual(signPoints(route).map((p) => p.s), [0, 2000, 4000, 8000, 10000]);
+  assert.deepEqual(signPoints({ ...route, limitsTo: 1 }).map((p) => p.s), [0, 2000]);
 });

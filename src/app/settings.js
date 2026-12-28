@@ -6,7 +6,7 @@ const samePlace = (a, b) => distance(a.lngLat, b.lngLat) < 20;
 
 const defaults = () => ({
   units: globalThis.navigator?.language === 'en-US' ? 'miles' : 'kilometers',
-  volume: 0.8, theme: 'auto', view: '3d', alertSpeed: true,
+  volume: 0.8, theme: 'auto', view: '3d', alertSpeed: true, streetLimits: true,
   avoidTolls: false, avoidHighways: false, avoidFerries: false,
   start: { lngLat: [-94.7989, 38.8554], heading: 0 }, home: null, recent: [], saved: [],
 });

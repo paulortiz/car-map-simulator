@@ -2,6 +2,7 @@
 // Knows nothing about the page. It reports through `hooks`, so it can be tested on its own.
 import { Announcer } from '../core/announcer.js';
 import { pointAt, project } from '../core/geo.js';
+import { nextChange } from '../core/limits.js';
 import { guidance, isArrival, stopsAhead } from '../core/route.js';
 import { Vehicle } from '../core/vehicle.js';
 import { LimitLoader } from './limits.js';
@@ -12,7 +13,7 @@ const RETRY_WAIT = 1200;
 export class Drive {
   /**
    * hooks: say(text), notice(text), routeChanged(route), turnChanged(route, maneuver), stopsChanged(stops),
-   *        speeding(), arrived({name, distance, time, top})
+   *        limitsLoaded(route), speeding(), arrived({name, distance, time, top})
    */
   constructor(settings, routing, hooks) {
     Object.assign(this, { settings, routing, hooks });
@@ -31,6 +32,10 @@ export class Drive {
   get running() { return this.active && !this.paused; }
   get lost() { return this.offRoute || this.rerouting; }
   get speeding() { return this.car.limit > 0 && this.car.v > this.car.limit + 0.9; }
+  /** The limit coming up, shown about 15 seconds ahead. */
+  get nextLimit() {
+    return this.lost ? null : nextChange(this.route.limitChanges, this.along, this.car.limit, Math.max(250, this.car.v * 15));
+  }
   get arrival() { return new Date(this.clock + this.guide.time * 1000); }
 
   /** Driver habit: how many steps above (or below) the limit to drive. */
@@ -63,7 +68,10 @@ export class Drive {
     this.offRoute = this.rerouting = false;
     this.shownTurn = -1;
     this.announcer = new Announcer(this.settings);
-    this.limits = new LimitLoader(route, this.routing.loadLimits, () => { if (this.car.path === route) this.car.plan(); });
+    this.limits = new LimitLoader(route, this.routing.loadLimits, () => {
+      if (this.car.path === route) this.car.plan();
+      if (this.route === route) this.hooks.limitsLoaded(route);
+    });
     this.car.setPath(route, s);
     this.guide = guidance(route, s);
     this.hooks.routeChanged(route);

@@ -2,8 +2,10 @@
 import { bearing, pointAt } from '../core/geo.js';
 import { parseGpx } from '../core/gpx.js';
 import { NoRoad } from '../services/http.js';
-import { followTrack, getChoices, getRoutes } from '../services/routing.js';
+import { followTrack, getChoices, getRoutes, loadLimits } from '../services/routing.js';
+import { LimitLoader } from './limits.js';
 
+const PREVIEW_LIMITS = 200000; // metres; on longer routes signs load during the drive instead
 const WAITING = 60000; // long enough for the slowest plan; hidden as soon as it finishes
 
 export class Trip {
@@ -22,6 +24,17 @@ export class Trip {
   }
 
   get chosen() { return this.options[this.choice]; }
+
+  /** Shows the chosen route, with its speed limit signs once they arrive. */
+  async showChosen() {
+    const { chosen, options, app } = this;
+    const show = () => { if (this.chosen === chosen) app.showLimits(chosen); };
+    app.map.showRoutes(options, chosen);
+    show();
+    if (chosen.length > PREVIEW_LIMITS) return;
+    const loader = new LimitLoader(chosen, loadLimits, show);
+    while (!loader.done && !loader.failures && this.chosen === chosen) await loader.keepAhead(chosen.length);
+  }
 
   offer(options, stops) {
     Object.assign(this, { options, stops, choice: 0, busy: false });

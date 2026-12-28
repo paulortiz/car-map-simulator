@@ -31,7 +31,8 @@ export class App {
     this.drive = new Drive(this.settings, { getRoutes, loadLimits }, {
       say: (text) => speak(text, this.settings.volume),
       notice: (text) => this.toast.show(text),
-      routeChanged: (route) => this.map.showRoutes([], route),
+      routeChanged: (route) => { this.map.showRoutes([], route); this.showLimits(route); },
+      limitsLoaded: (route) => this.showLimits(route),
       turnChanged: (route, maneuver) => this.map.showTurn(route, maneuver),
       stopsChanged: () => this.showPins(),
       speeding: () => { if (this.settings.alertSpeed) chime(this.settings.volume); },
@@ -52,6 +53,7 @@ export class App {
   }
 
   start() {
+    this.applyStreetLimits();
     this.applyTheme();
     this.render();
     this.pages.open('home');
@@ -88,11 +90,15 @@ export class App {
     this.map.setTheme(shown);
   }
 
+  applyStreetLimits() { this.map.setStreetLimits(this.settings.streetLimits, this.settings.units); }
+
   // ---------- what is on screen ----------
   get wide() { return this.screen.clientWidth > this.screen.clientHeight; }
 
   /** Stops of the drive, or of the trip being planned. */
   get stops() { return this.drive.active ? this.drive.stops : this.trip.stops; }
+
+  showLimits(route) { this.map.showLimits(route, this.settings.units); }
 
   showPins() { this.map.setPins(this.place ? [...this.stops, this.place] : this.stops); }
 
@@ -120,7 +126,7 @@ export class App {
     this.pages.close();
     this.showPins();
     this.render();
-    this.map.showRoutes(options, this.trip.chosen);
+    this.trip.showChosen();
     this.frameTrip();
   }
 
