@@ -1,0 +1,9 @@
+/* Map and car */
+#map { position: absolute; inset: 0; z-index: 0; }
+.car { width: 58px; height: 58px; pointer-events: none; }
+.car svg { width: 100%; filter: drop-shadow(0 3px 3px #0007); }
+#map .maplibregl-ctrl-bottom-right { bottom: 76px; }
+
+@container (orientation: portrait) {
+  #map .maplibregl-ctrl-bottom-right { bottom: 124px; }
+}

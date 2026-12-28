@@ -1,0 +1,33 @@
+/* Place and trip cards */
+.card { left: 12px; top: 12px; bottom: 12px; width: clamp(300px, 34%, 440px); background: var(--panel); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; box-shadow: 0 4px 14px #0005; }
+.card h2 { margin: 0 40px 0 0; font-size: 25px; line-height: 1.15; overflow-wrap: anywhere; }
+.card p { margin: 0; color: var(--soft); }
+.card .far { margin-bottom: auto; }
+.card button { padding: 12px; min-height: 46px; background: var(--tile); border-radius: 8px; font-weight: 600; }
+.card .go { background: var(--bar); color: #fff; font-size: 23px; font-weight: 700; }
+.card .x { position: absolute; right: 8px; top: 8px; background: none; padding: 10px; }
+.card .x .ico { width: 20px; height: 20px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pair button { font-size: 15px; }
+.routes { display: grid; gap: 8px; margin-bottom: auto; }
+.card .routes button { text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; border: 3px solid transparent; font-weight: 400; padding: 9px 12px; }
+.card .routes button.on { border-color: #e23cc4; }
+.routes b { font-size: 21px; }
+.routes em { grid-column: 1/-1; font-style: normal; font-size: 14px; color: var(--soft); }
+.card > * { flex: none; }
+.stops { margin: 0; padding: 0 0 0 26px; }
+.stops li { padding: 2px 0; }
+.stops li::marker { font-weight: 700; }
+.stops span { display: inline-block; width: calc(100% - 104px); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .stops button { background: none; padding: 12px; min-height: 44px; width: 44px; vertical-align: middle; }
+.stops .ico { width: 18px; height: 18px; }
+.card .add { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.add .ico { width: 16px; height: 16px; }
+.card .est { font-size: 14px; }
+.routes strong { color: var(--ink); }
+.card > [inert] { opacity: .5; }
+.card .go[data-act=start] { position: sticky; bottom: 0; }
+
+@container (orientation: portrait) {
+  .card { top: auto; right: 12px; width: auto; max-height: 56%; }
+}

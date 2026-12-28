@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Car GPS Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23181b1f'/><path d='M16 5l9 21-9-5-9 5z' fill='%23e455c8'/></svg>">
+</head>
+<body>
+  <main>
+    <section class="device" aria-label="GPS unit">
+      <div class="screen" id="screen">
+        <div id="map"></div>
+        <div id="hud"></div>
+        <div id="page"></div>
+        <div id="toast" role="status"></div>
+      </div>
+    </section>
+    <section class="sim" id="sim" aria-label="Simulator controls"></section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

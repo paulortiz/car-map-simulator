@@ -1,0 +1,14 @@
+/* Simulator controls */
+.sim { padding: 10px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
+.sim > button { background: #e9ebee; border-radius: 8px; padding: 12px 16px; font-weight: 600; }
+.sim .play { display: flex; align-items: center; gap: 8px; min-width: 112px; }
+.sim .play .ico { width: 16px; height: 16px; }
+.sim .seg { background: #e9ebee; }
+.group { display: flex; align-items: center; gap: 8px; }
+
+@media (max-width: 640px) {
+  .sim { padding: 8px; gap: 8px; font-size: 14px; }
+  .sim > button { padding: 10px; }
+  .sim .play { min-width: 0; }
+  .sim .seg button { padding: 8px 9px; font-size: 14px; }
+}
